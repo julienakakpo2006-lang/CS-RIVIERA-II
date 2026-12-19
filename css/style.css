@@ -462,6 +462,8 @@ body {
   display: flex;
   flex: 1;
   position: relative;
+  max-width: 100vw;
+  overflow-x: hidden;
 }
 
 .app-sidebar {
@@ -521,13 +523,29 @@ body {
 
 .app-main-content {
   flex: 1;
+  min-width: 0;
+  max-width: 100%;
   padding: 24px;
   overflow-x: hidden;
 }
 
 .content-section {
   max-width: 1200px;
+  width: 100%;
+  min-width: 0;
   margin: 0 auto;
+}
+
+.card, .card-body, .grid-2-cols, .grid-2-cols > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.table-responsive {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .section-header { margin-bottom: 20px; }
@@ -1131,6 +1149,95 @@ body {
 .header-col-center { text-align: center; }
 .bulletin-school-logo { width: 78px; height: 78px; object-fit: contain; }
 
+/* Résultats de classe par ordre de mérite */
+.merit-print-sheet {
+  width: 100%;
+  color: #17212b;
+  background: #fff;
+}
+
+.merit-print-header {
+  margin-bottom: 14px;
+}
+
+.merit-school-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.merit-school-logo {
+  display: block;
+  flex: 0 0 76px;
+  width: 76px;
+  height: 76px;
+  max-width: 76px;
+  max-height: 76px;
+  object-fit: contain;
+}
+
+.merit-school-heading h2,
+.merit-school-heading h3,
+.merit-school-heading p {
+  margin: 0 0 4px;
+}
+
+.merit-school-heading h2 {
+  color: #123b67;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.merit-school-heading h3 {
+  margin-top: 8px;
+  color: #17212b;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.merit-print-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 12px 0;
+  padding: 8px 0;
+  border-top: 1px solid #9aa6b2;
+  border-bottom: 1px solid #9aa6b2;
+}
+
+.merit-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.merit-results-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+}
+
+.merit-results-table th,
+.merit-results-table td {
+  padding: 6px 7px;
+  border: 1px solid #697581;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.merit-results-table th:nth-child(2),
+.merit-results-table td:nth-child(2) {
+  min-width: 150px;
+  text-align: left;
+  white-space: normal;
+}
+
+.merit-results-table th {
+  color: #102f50;
+  background: #e9eff5;
+  font-weight: 800;
+}
+
 .header-col-right { text-align: center; }
 .republic-title { font-size: 13px; font-weight: 900; text-transform: uppercase; }
 .republic-motto, .ministry-name { font-size: 10px; line-height: 1.3; }
@@ -1367,27 +1474,29 @@ body {
     --topbar-height: 56px;
   }
 
-  .app-topbar { padding: 0 10px; height: 56px; gap: 6px; }
-  .topbar-left, .topbar-right { gap: 6px; }
-  .btn-toggle-nav { padding: 6px 10px; font-size: 0.9rem; }
+  .app-topbar { padding: 0 8px; height: 56px; gap: 4px; max-width: 100vw; overflow: hidden; }
+  .topbar-left, .topbar-right { gap: 5px; min-width: 0; }
+  .btn-toggle-nav { padding: 6px 9px; font-size: 0.9rem; }
   .btn-nav-label { display: none; }
 
-  /* On retire le logo dans la barre du haut sur téléphone pour libérer de l'espace */
+  /* On retire le logo et badges secondaires dans la barre du haut sur téléphone pour éviter tout chevauchement */
   .topbar-logo { display: none; }
-  .brand-title { font-size: 0.92rem; }
+  .brand-title { font-size: 0.9rem; white-space: nowrap; }
 
-  .badge-period, .sync-text, .role-pill { display: none; }
+  .badge-period, #topbar-school-year, .sync-text, .role-pill { display: none; }
   .sync-indicator { padding: 4px 7px; }
-  .user-profile-badge { font-size: 0.82rem; }
+  .user-profile-badge { font-size: 0.8rem; }
   #user-display-name {
-    max-width: 85px;
+    max-width: 78px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     display: inline-block;
   }
+  #offline-queue-badge { font-size: 0.68rem; padding: 2px 6px; }
 
-  .btn-logout { padding: 6px 9px; }
+  .btn { white-space: normal; text-align: center; line-height: 1.25; }
+  .btn-logout { padding: 6px 8px; }
   .btn-logout-text { display: none; }
   .btn-logout-icon { display: inline-block; }
 
@@ -1406,34 +1515,35 @@ body {
     max-height: calc(75vh - 52px);
   }
 
-  .app-main-content { padding: 14px 10px; }
-  .section-header h2 { font-size: 1.18rem; }
+  .app-main-content { padding: 12px 10px; }
+  .section-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .section-header h2 { font-size: 1.15rem; }
 
   .dashboard-kpi-grid {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
     gap: 10px;
   }
-  .kpi-card { padding: 14px 12px; }
-  .kpi-value { font-size: 1.65rem; }
+  .kpi-card { padding: 12px 10px; }
+  .kpi-value { font-size: 1.5rem; }
 
   .grid-2-cols { grid-template-columns: 1fr; gap: 14px; }
-  .card-header, .card-body { padding: 14px; }
+  .card-header, .card-body { padding: 12px; }
 
-  .filters-bar-notes, .filters-bar { flex-direction: column; align-items: stretch; }
+  .filters-bar-notes, .filters-bar { flex-direction: column; align-items: stretch; gap: 8px; }
   .filter-item, .filters-bar .input-search, .filters-bar .input-select {
     width: 100% !important;
-    max-width: 100%;
-    min-width: 100%;
+    max-width: 100% !important;
+    min-width: 0 !important;
   }
 
   .form-row { flex-direction: column; gap: 0; }
 
   .action-buttons { width: 100%; }
-  .action-buttons .btn { flex: 1; font-size: 0.84rem; padding: 9px 10px; }
+  .action-buttons .btn { flex: 1 1 auto; font-size: 0.82rem; padding: 8px 10px; }
 
-  .calendar-wrapper { padding: 12px 8px; }
-  .calendar-weekdays-grid { font-size: 0.75rem; }
-  .calendar-day-cell { min-height: 55px; padding: 3px; }
+  .calendar-wrapper { padding: 10px 6px; }
+  .calendar-weekdays-grid { font-size: 0.72rem; }
+  .calendar-day-cell { min-height: 52px; padding: 3px; }
   .cal-day-num { font-size: 0.72rem; }
   .cal-event-pill { font-size: 0.62rem; padding: 1px 3px; }
 
@@ -1443,13 +1553,481 @@ body {
   .school-name, .republic-title { font-size: 9.5px; }
   .bulletin-school-logo { width: 45px; height: 45px; }
 
-  .modal-box { max-height: 92vh; }
+  .modal-backdrop { padding: 10px; }
+  .modal-box { width: 100% !important; max-width: 100% !important; max-height: 92dvh; }
   .modal-footer { flex-wrap: wrap; gap: 8px; }
+
+  .receipt-official-top,
+  .receipt-title-date-row,
+  .receipt-bottom-grid,
+  .receipt-row-split {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .receipt-body-content { padding: 14px; }
+  .receipt-official-top { padding: 12px 14px; }
+  .receipt-title-date-row { padding: 6px 14px; }
+  .receipt-amount-pill { width: 100%; min-width: 0; }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 420px) {
   .brand-title { display: none; }
-  #user-display-name { max-width: 68px; }
+  #user-display-name { max-width: 62px; }
+  .btn-icon-topbar { padding: 3px 4px; font-size: 1.1rem; }
+}
+
+/* ==========================================================
+   GESTION DES FRAIS DE SCOLARITÉ
+   ========================================================== */
+.tuition-filters .form-row,
+#form-tuition-fee.form-row {
+  align-items: flex-end;
+}
+
+.tuition-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 14px;
+  margin: 0 0 20px;
+}
+
+.tuition-summary-card {
+  min-width: 0;
+  border-top: 3px solid var(--primary-color);
+}
+
+.tuition-summary-card h3 {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.tuition-summary-value {
+  margin: 0;
+  color: var(--primary-deep);
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+#form-tuition-payment textarea.input-select {
+  min-height: 74px;
+  resize: vertical;
+}
+
+.tuition-form-action .btn {
+  width: 100%;
+}
+
+#table-tuition-tracking {
+  min-width: 760px;
+}
+
+#tuition-history-body td,
+#tuition-history-body th {
+  vertical-align: middle;
+}
+
+/* ==========================================================
+   MODÈLE OFFICIEL REÇU DE PAIEMENT (SIMPLE RECEIPT)
+   ========================================================== */
+.receipt-card-preview {
+  background: #ffffff;
+  border: 2px solid #1a1a1a;
+  border-radius: 4px;
+  overflow: hidden;
+  max-width: 720px;
+  margin: 0 auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #1a1a1a;
+}
+
+.official-model-receipt {
+  position: relative;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 0;
+  background: #ffffff;
+}
+
+.receipt-bg-watermark {
+  position: absolute;
+  top: 54%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 210px;
+  height: 210px;
+  object-fit: contain;
+  opacity: 0.06;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.official-model-receipt > :not(.receipt-bg-watermark) {
+  position: relative;
+  z-index: 1;
+}
+
+.receipt-official-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 24px 10px;
+}
+
+.official-model-receipt .receipt-official-logo {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.official-model-receipt .receipt-official-school-text {
+  flex: 1;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.official-model-receipt .receipt-official-school-text strong {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #4338ca;
+  letter-spacing: 0.5px;
+}
+
+.receipt-title-date-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 4px 24px 8px;
+  gap: 16px;
+}
+
+.receipt-official-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #4338ca;
+  letter-spacing: 0.8px;
+}
+
+.receipt-number-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: #334155;
+  margin-top: 2px;
+}
+
+.receipt-num-input {
+  max-width: 190px;
+  font-weight: 700;
+}
+
+.receipt-date-box {
+  min-width: 170px;
+  text-align: center;
+}
+
+.receipt-date-labels {
+  display: flex;
+  justify-content: space-around;
+  font-size: 0.72rem;
+  color: #64748b;
+  margin-bottom: 2px;
+}
+
+.receipt-date-printed {
+  border-bottom: 1.5px dotted #475569;
+  padding: 2px 6px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.receipt-dotted-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.92rem;
+}
+
+.receipt-dotted-row label,
+.receipt-dotted-row strong {
+  white-space: nowrap;
+  color: #1e293b;
+}
+
+.receipt-dotted-input,
+.receipt-dotted-value {
+  flex: 1;
+  min-width: 80px;
+  border: none;
+  border-bottom: 1.5px dotted #475569;
+  padding: 2px 6px;
+  font-size: 0.92rem;
+  background: transparent;
+  outline: none;
+  color: #0f172a;
+}
+
+.receipt-dotted-spacer {
+  flex: 1;
+  border-bottom: 1.5px dotted #475569;
+  min-height: 18px;
+}
+
+.receipt-bottom-grid {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+}
+
+.receipt-bottom-left {
+  flex: 1.3;
+}
+
+.receipt-bottom-right {
+  flex: 1;
+}
+
+.receipt-ref-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+}
+
+.receipt-box-input {
+  flex: 1;
+  min-width: 110px;
+  border: 1.5px solid #64748b;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.88rem;
+  background: #ffffff;
+}
+
+.receipt-amount-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 1.5px solid #475569;
+  border-radius: 8px;
+  padding: 6px 12px;
+  min-width: 210px;
+  background: #ffffff;
+}
+
+.receipt-currency-tag {
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: #1e293b;
+}
+
+.receipt-pill-amount-input {
+  border: none;
+  outline: none;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #123b67;
+  width: 130px;
+  background: transparent;
+}
+
+.receipt-total-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: #475569;
+}
+
+.receipt-bottom-accent-bar {
+  height: 7px;
+  background: #4338ca;
+  width: 100%;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.tuition-report-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 8px 0 12px;
+  font-size: 0.92rem;
+}
+
+.table-row-warning {
+  background-color: #fffbeb !important;
+}
+
+.stat-bar-track {
+  width: 100%;
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.stat-bar-fill {
+  height: 100%;
+  background: #0b4f9c;
+  border-radius: 999px;
+}
+
+.notif-item-read {
+  opacity: 0.65;
+}
+
+.receipt-header-banner {
+  background: #111111;
+  color: #ffffff;
+  text-align: center;
+  padding: 12px 16px;
+}
+
+.receipt-header-banner h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: 2px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.receipt-body-content {
+  padding: 24px 28px;
+}
+
+.receipt-row-split {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.receipt-field {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.receipt-field-full {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.receipt-field label,
+.receipt-field-full label {
+  font-weight: 700;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  color: #222;
+}
+
+.receipt-line-input {
+  flex: 1;
+  min-width: 140px;
+  border: none;
+  border-bottom: 1.5px solid #333333;
+  padding: 4px 8px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  background: transparent;
+  outline: none;
+  border-radius: 0;
+}
+
+.receipt-line-input:focus {
+  border-bottom: 2px solid #123b67;
+  background: rgba(18, 59, 103, 0.04);
+}
+
+.receipt-bold-input {
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #123b67;
+}
+
+.receipt-checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+
+.receipt-checkbox-group label {
+  font-weight: normal;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.receipt-signatures-zone {
+  margin-top: 35px;
+}
+
+.receipt-sig-box {
+  flex: 1;
+  text-align: center;
+}
+
+.receipt-sig-box label,
+.receipt-sig-box p {
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-bottom: 8px;
+}
+
+.receipt-line-bar {
+  border-bottom: 1.5px solid #222222;
+  margin-top: 15px;
+  width: 80%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.receipt-stamp-placeholder {
+  color: #999;
+  font-style: italic;
+  font-size: 0.85rem;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 768px) {
+  .tuition-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .tuition-summary-card {
+    padding: 12px !important;
+  }
+
+  .tuition-summary-card h3 {
+    font-size: 0.78rem;
+  }
+
+  .tuition-receipt-header {
+    gap: 10px;
+  }
+
+  .tuition-receipt-logo {
+    flex-basis: 58px;
+    width: 58px;
+    height: 58px;
+  }
 }
 
 /* ==========================================================
@@ -1496,7 +2074,15 @@ body {
     margin: 8mm 10mm;
   }
 
-  body:not(.printing-gradesheet) #official-bulletin-sheet {
+  /* Impression Bulletin individuel */
+  body.printing-bulletin .content-section:not(#section-admin-bulletins),
+  body.printing-bulletin #section-admin-bulletins > :not(#official-bulletin-sheet),
+  body.printing-bulletin #merit-results-panel,
+  body.printing-bulletin #bulk-bulletins-container {
+    display: none !important;
+  }
+
+  body.printing-bulletin #official-bulletin-sheet {
     display: block !important;
     visibility: visible !important;
     border: 1.5px solid #000000 !important;
@@ -1508,10 +2094,34 @@ body {
     page-break-inside: avoid;
   }
 
-  body:not(.printing-gradesheet) .content-section:not(#section-admin-bulletins) {
+  /* Impression Bulletins groupés d'une classe */
+  body.printing-bulk-bulletins .content-section:not(#section-admin-bulletins),
+  body.printing-bulk-bulletins #section-admin-bulletins > :not(#bulk-bulletins-container) {
     display: none !important;
   }
 
+  body.printing-bulk-bulletins #bulk-bulletins-container {
+    display: block !important;
+    visibility: visible !important;
+  }
+
+  body.printing-bulk-bulletins .bulk-bulletin-page {
+    border: 1.5px solid #000000 !important;
+    box-shadow: none !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 9mm 11mm !important;
+    page-break-after: always;
+    break-after: page;
+    page-break-inside: avoid;
+  }
+
+  body.printing-bulk-bulletins .bulk-bulletin-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  /* Impression Feuille de notes enseignant */
   body.printing-gradesheet #printable-gradesheet {
     display: block !important;
     visibility: visible !important;
@@ -1527,5 +2137,181 @@ body {
 
   .gradesheet-table tr {
     page-break-inside: avoid;
+  }
+
+  /* Impression Résultats par mérite (A4 Paysage) */
+  @page merit-results {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
+  body.printing-merit-results {
+    page: merit-results;
+  }
+
+  body.printing-merit-results .content-section:not(#section-admin-bulletins),
+  body.printing-merit-results #section-admin-bulletins > :not(#merit-results-panel),
+  body.printing-merit-results #official-bulletin-sheet,
+  body.printing-merit-results #bulk-bulletins-container {
+    display: none !important;
+  }
+
+  body.printing-merit-results #merit-results-panel {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+
+  body.printing-merit-results #merit-print-sheet,
+  body.printing-merit-results #merit-print-sheet * {
+    visibility: visible !important;
+  }
+
+  body.printing-merit-results #merit-print-sheet {
+    position: relative;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #000 !important;
+    background: #fff !important;
+  }
+
+  body.printing-merit-results .merit-school-logo {
+    flex: 0 0 22mm;
+    width: 22mm;
+    height: 22mm;
+    max-width: 22mm;
+    max-height: 22mm;
+    object-fit: contain;
+  }
+
+  body.printing-merit-results .merit-print-header {
+    margin-bottom: 5mm;
+  }
+
+  body.printing-merit-results .merit-print-meta {
+    margin: 3mm 0;
+  }
+
+  body.printing-merit-results .merit-table-wrap {
+    overflow: visible !important;
+  }
+
+  body.printing-merit-results .merit-results-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    font-size: 7.5pt;
+  }
+
+  body.printing-merit-results .merit-results-table th,
+  body.printing-merit-results .merit-results-table td {
+    padding: 2mm 1.2mm;
+    white-space: normal;
+  }
+
+  body.printing-merit-results .merit-results-table tr {
+    page-break-inside: avoid;
+  }
+
+  /* Impression Reçu de scolarité */
+  @page tuition-receipt {
+    size: A5 portrait;
+    margin: 10mm;
+  }
+
+  body.printing-tuition-receipt {
+    page: tuition-receipt;
+  }
+
+  body.printing-tuition-receipt * {
+    visibility: hidden !important;
+  }
+
+  body.printing-tuition-receipt #official-bulletin-sheet,
+  body.printing-tuition-receipt .content-section:not(#section-admin-tuition),
+  body.printing-tuition-receipt #section-admin-tuition > :not(#tuition-receipt-sheet) {
+    display: none !important;
+  }
+
+  body.printing-tuition-receipt #app-layout #section-admin-tuition {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.printing-tuition-receipt #tuition-receipt-sheet,
+  body.printing-tuition-receipt #tuition-receipt-sheet * {
+    visibility: visible !important;
+  }
+
+  body.printing-tuition-receipt #tuition-receipt-sheet {
+    position: relative;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #000 !important;
+    background: #fff !important;
+  }
+
+  body.printing-tuition-receipt .receipt-card-preview {
+    border: 2px solid #000 !important;
+    box-shadow: none !important;
+  }
+
+  body.printing-tuition-receipt .receipt-header-banner {
+    background: #000 !important;
+    color: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Impression Situation financière d'une classe */
+  body.printing-tuition-report .content-section:not(#section-admin-tuition),
+  body.printing-tuition-report #section-admin-tuition > :not(#tuition-report-sheet) {
+    display: none !important;
+  }
+
+  body.printing-tuition-report #app-layout #section-admin-tuition {
+    display: block !important;
+    visibility: visible !important;
+  }
+
+  body.printing-tuition-report #tuition-report-sheet,
+  body.printing-tuition-report #tuition-report-sheet * {
+    visibility: visible !important;
+  }
+
+  body.printing-tuition-report #tuition-report-sheet {
+    display: block !important;
+    width: 100% !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body.printing-tuition-report .merit-school-logo {
+    flex: 0 0 22mm;
+    width: 22mm;
+    height: 22mm;
+    object-fit: contain;
+  }
+}
+@media (max-width: 768px) {
+  #topbar-school-year,
+  #btn-toggle-notif-sound,
+  #btn-open-pwd-modal-top {
+    display: none !important;
   }
 }

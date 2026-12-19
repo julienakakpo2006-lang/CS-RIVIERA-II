@@ -3,7 +3,7 @@
    Mode Hors-Ligne Complet & Rapide
    ========================================================== */
 
-const CACHE_NAME = "riviera-scolaire-v8";
+const CACHE_NAME = "riviera-scolaire-v12";
 
 const LOCAL_ASSETS = [
   "./",
@@ -25,8 +25,15 @@ const EXTERNAL_ASSETS = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      console.log("[PWA Riviera II] Mise en cache hors-ligne...");
-      await cache.addAll(LOCAL_ASSETS);
+      await Promise.all(
+        LOCAL_ASSETS.map(async (asset) => {
+          try {
+            await cache.add(new Request(asset, { cache: "reload" }));
+          } catch (err) {
+            console.warn("[PWA Riviera II] Ressource locale non mise en cache :", asset);
+          }
+        })
+      );
       await Promise.all(
         EXTERNAL_ASSETS.map(async (url) => {
           try {
@@ -43,7 +50,7 @@ self.addEventListener("install", (event) => {
   );
 });
 
-// 2. Activation et suppression de l'ancien cache
+// 2. Activation et suppression des anciens caches
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
@@ -58,47 +65,62 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// 3. Distribution réseau : instantanée hors-ligne et fiable sur mobile
+// 3. Secours intelligent depuis le cache (marche même avec une URL différente)
+async function resolveFromCache(request) {
+  const exact = await caches.match(request, { ignoreSearch: true });
+  if (exact) return exact;
+
+  if (request.mode === "navigate") {
+    const indexUrl = new URL("./index.html", self.location.href).href;
+    const rootUrl = new URL("./", self.location.href).href;
+    return (
+      (await caches.match(indexUrl, { ignoreSearch: true })) ||
+      (await caches.match("./index.html", { ignoreSearch: true })) ||
+      (await caches.match(rootUrl, { ignoreSearch: true })) ||
+      (await caches.match("./", { ignoreSearch: true }))
+    );
+  }
+  return null;
+}
+
+// 4. Distribution réseau : rapide hors-ligne et fiable sur mobile
 self.addEventListener("fetch", (event) => {
   if (event.request.url.includes("supabase.co") || event.request.method !== "GET") {
     return;
   }
 
-  // Librairies externes (Supabase & Excel) : Cache d'abord pour un démarrage immédiat
+  // Librairies externes (Supabase & Excel) : Cache d'abord
   if (event.request.url.includes("cdn.jsdelivr.net")) {
     event.respondWith(
-      caches.match(event.request).then((cached) => {
+      caches.match(event.request, { ignoreSearch: true }).then((cached) => {
         if (cached) return cached;
-        return fetch(event.request).then((res) => {
-          if (res && (res.ok || res.type === "opaque")) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return res;
-        });
+        return fetch(event.request)
+          .then((res) => {
+            if (res && (res.ok || res.type === "opaque")) {
+              const clone = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            }
+            return res;
+          })
+          .catch(() => new Response("", { status: 503, statusText: "Offline" }));
       })
     );
     return;
   }
 
-  // Fichiers de l'application : Réseau (max 3.5s) puis secours immédiat sur Cache
+  // Fichiers de l'application : Réseau (max 2s) puis secours immédiat sur Cache
   event.respondWith(
     new Promise((resolve) => {
       let settled = false;
+
       const timer = setTimeout(async () => {
         if (settled) return;
-        const cached = await caches.match(event.request);
+        const cached = await resolveFromCache(event.request);
         if (cached) {
           settled = true;
           resolve(cached);
-        } else if (event.request.mode === "navigate") {
-          const fallback = await caches.match("./index.html");
-          if (fallback) {
-            settled = true;
-            resolve(fallback);
-          }
         }
-      }, 3500);
+      }, 2000);
 
       fetch(event.request)
         .then((networkResponse) => {
@@ -116,12 +138,8 @@ self.addEventListener("fetch", (event) => {
           clearTimeout(timer);
           if (settled) return;
           settled = true;
-          const cachedResponse = await caches.match(event.request);
+          const cachedResponse = await resolveFromCache(event.request);
           if (cachedResponse) return resolve(cachedResponse);
-          if (event.request.mode === "navigate") {
-            const indexFallback = await caches.match("./index.html");
-            if (indexFallback) return resolve(indexFallback);
-          }
           resolve(new Response("Hors ligne", { status: 503, statusText: "Offline" }));
         });
     })

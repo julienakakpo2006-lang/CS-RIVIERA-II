@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Complexe Scolaire RIVIERA II — Gestion Scolaire</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" type="image/jpeg" href="assets/logo.jpeg">
@@ -77,13 +77,17 @@
 
         <!-- CLOCHE DE NOTIFICATIONS (ABSENCES, ANNONCES & ÉVALUATIONS) -->
         <div class="notif-wrapper">
+          <button id="btn-toggle-notif-sound" class="btn-icon-topbar" title="Activer / Désactiver les sons de notification">🔊</button>
           <button id="btn-notifications-bell" class="btn-icon-topbar" title="Notifications">
             🔔 <span id="notif-badge-count" class="notif-badge d-none">0</span>
           </button>
           <div id="notif-dropdown-panel" class="notif-dropdown d-none">
             <div class="notif-header">
-              <h4>Notifications récentes</h4>
-              <button id="btn-clear-notifs" class="btn-text-sm">Tout marquer comme lu</button>
+              <h4>Notifications</h4>
+              <div class="action-buttons" style="gap: 6px;">
+                <button type="button" id="btn-toggle-notif-history" class="btn-text-sm">Historique</button>
+                <button type="button" id="btn-clear-notifs" class="btn-text-sm">Tout marquer comme lu</button>
+              </div>
             </div>
             <ul id="notif-list-items" class="notif-list">
               <li class="notif-empty">Aucune nouvelle notification.</li>
@@ -91,6 +95,7 @@
           </div>
         </div>
 
+        <span class="badge badge-secondary" id="topbar-school-year" title="Année scolaire active">2026-2027</span>
         <span class="badge badge-period" id="topbar-current-trimester">1er Trimestre</span>
         <div class="user-profile-badge">
           <span id="user-display-name">Direction</span>
@@ -115,6 +120,7 @@
             <p class="nav-group-title">ADMINISTRATION</p>
             <button class="nav-link active" data-target="section-admin-dashboard">📊 Tableau de bord</button>
             <button class="nav-link" data-target="section-admin-students">👨‍🎓 Élèves & Inscriptions</button>
+            <button class="nav-link" data-target="section-admin-tuition">💰 Frais de scolarité</button>
             <button class="nav-link" data-target="section-admin-teachers">👨‍🏫 Professeurs & Attributions</button>
             <button class="nav-link" data-target="section-admin-classes">🏫 Classes & Matières</button>
             <button class="nav-link" data-target="section-admin-calendar">📅 Calendrier & Évaluations</button>
@@ -124,7 +130,10 @@
             <button class="nav-link" data-target="section-admin-attendance">🕒 Suivi des Absences</button>
             <button class="nav-link" data-target="section-admin-derogations">⚖️ Demandes & Dérogations</button>
             <button class="nav-link" data-target="section-admin-communications">📢 Communications & Annonces</button>
+            <button class="nav-link" data-target="section-admin-stats">📈 Statistiques scolaires</button>
+            <button class="nav-link" data-target="section-admin-years">📆 Années scolaires</button>
             <button class="nav-link" data-target="section-admin-trimestres">⚙️ Trimestres & Paramètres</button>
+            <button class="nav-link" data-target="section-admin-activity-log">📜 Journal des activités</button>
             <button class="nav-link" data-target="section-admin-backups">💾 Sauvegardes</button>
           </div>
 
@@ -138,7 +147,6 @@
             <button class="nav-link" data-target="section-teacher-grades">✍️ Saisie des Notes</button>
             <button class="nav-link" data-target="section-teacher-derogations">📄 Mes Dérogations</button>
             <button class="nav-link" data-target="section-teacher-stats">📈 Statistiques des classes</button>
-            <button class="nav-link d-none" id="tab-teacher-bulletins" data-target="section-teacher-bulletins">📄 Bulletins de mes élèves</button>
             <button class="nav-link" data-target="section-teacher-attendance">🕒 Signaler une Absence</button>
             <button class="nav-link" data-target="section-teacher-profile">🔑 Mon Code d'accès</button>
           </div>
@@ -170,12 +178,23 @@
             <div class="kpi-card">
               <h3>Classes actives</h3>
               <p class="kpi-value" id="kpi-total-classes">4</p>
-              <span class="kpi-sub">6e, 5e, 4e, 3e</span>
+              <span class="kpi-sub" id="kpi-classes-sub">6e, 5e, 4e, 3e</span>
             </div>
             <div class="kpi-card highlight">
               <h3>Trimestre actif</h3>
               <p class="kpi-value" id="kpi-active-trimester">1er</p>
               <span class="kpi-sub" id="kpi-active-trimester-sub">Session ouverte</span>
+            </div>
+          </div>
+
+          <!-- EFFECTIFS RÉELS PAR CLASSE -->
+          <div class="card mb-4" id="card-dashboard-class-counts">
+            <div class="card-header flex-between">
+              <h3>🏫 Effectifs réels par classe</h3>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="document.querySelector('[data-target=\'section-admin-students\']').click();">Gérer les élèves</button>
+            </div>
+            <div class="card-body">
+              <div id="dashboard-class-counts" class="dashboard-kpi-grid"></div>
             </div>
           </div>
           
@@ -269,6 +288,7 @@
             </div>
             <div class="action-buttons">
               <button class="btn btn-secondary" id="btn-open-excel-modal">📥 Importer Excel</button>
+              <button class="btn btn-secondary" id="btn-export-students-excel">📤 Exporter Excel</button>
               <button class="btn btn-primary" id="btn-add-student-inline">+ Nouvel Élève</button>
             </div>
           </div>
@@ -310,6 +330,443 @@
           </div>
         </section>
 
+        <!-- SECTION ADMIN : GESTION DES FRAIS DE SCOLARITÉ -->
+        <section id="section-admin-tuition" class="content-section d-none">
+          <div class="section-header flex-between">
+            <div>
+              <h2>Gestion des frais de scolarité</h2>
+              <p class="text-muted">Tarifs annuels, versements, soldes et reçus</p>
+            </div>
+          </div>
+
+          <div class="card p-3 mb-4 tuition-filters">
+            <div class="form-row">
+              <div class="form-group flex-1">
+                <label for="tuition-filter-year">Année scolaire</label>
+                <select id="tuition-filter-year" class="input-select">
+                  <option value="">Chargement des années…</option>
+                </select>
+              </div>
+              <div class="form-group flex-1">
+                <label for="tuition-filter-class">Classe</label>
+                <select id="tuition-filter-class" class="input-select">
+                  <option value="">Toutes les classes</option>
+                </select>
+              </div>
+              <div class="form-group flex-1">
+                <label for="tuition-filter-status">Statut du paiement</label>
+                <select id="tuition-filter-status" class="input-select">
+                  <option value="">Tous les statuts</option>
+                  <option value="paid">Payé</option>
+                  <option value="partial">Partiellement payé</option>
+                  <option value="unpaid">Non payé</option>
+                </select>
+              </div>
+              <div class="form-group flex-1">
+                <label for="tuition-search-student">Rechercher un élève</label>
+                <input type="search" id="tuition-search-student" class="input-select" placeholder="Nom, prénom ou matricule">
+              </div>
+            </div>
+          </div>
+
+          <div class="dashboard-grid tuition-summary-grid" aria-live="polite">
+            <article class="card p-3 tuition-summary-card">
+              <h3>Total attendu</h3>
+              <p id="tuition-total-expected" class="tuition-summary-value">—</p>
+            </article>
+            <article class="card p-3 tuition-summary-card">
+              <h3>Total encaissé</h3>
+              <p id="tuition-total-collected" class="tuition-summary-value">—</p>
+            </article>
+            <article class="card p-3 tuition-summary-card">
+              <h3>Reste à percevoir</h3>
+              <p id="tuition-total-outstanding" class="tuition-summary-value">—</p>
+            </article>
+            <article class="card p-3 tuition-summary-card">
+              <h3>Élèves payés</h3>
+              <p id="tuition-count-paid" class="tuition-summary-value">—</p>
+            </article>
+            <article class="card p-3 tuition-summary-card">
+              <h3>Élèves partiellement payés</h3>
+              <p id="tuition-count-partial" class="tuition-summary-value">—</p>
+            </article>
+            <article class="card p-3 tuition-summary-card">
+              <h3>Élèves non payés</h3>
+              <p id="tuition-count-unpaid" class="tuition-summary-value">—</p>
+            </article>
+          </div>
+
+          <div class="card p-3 mb-4">
+            <div class="section-header">
+              <div>
+                <h3>Tarif de la classe</h3>
+                <p class="text-muted">Le tarif est défini pour la classe et l’année scolaire sélectionnées.</p>
+              </div>
+            </div>
+            <form id="form-tuition-fee" class="form-row">
+              <div class="form-group flex-1">
+                <label for="tuition-fee-class">Classe</label>
+                <select id="tuition-fee-class" class="input-select" required>
+                  <option value="">Sélectionner une classe</option>
+                </select>
+              </div>
+              <div class="form-group flex-1">
+                <label for="tuition-fee-amount">Frais annuels</label>
+                <input type="number" id="tuition-fee-amount" class="input-select" min="0" step="0.01" required>
+              </div>
+              <div class="form-group flex-1 tuition-form-action">
+                <label aria-hidden="true">&nbsp;</label>
+                <button type="submit" class="btn btn-primary" id="btn-save-tuition-fee">Enregistrer le tarif</button>
+              </div>
+            </form>
+            <p id="tuition-fee-status" class="text-muted" role="status" aria-live="polite"></p>
+          </div>
+
+          <div class="card p-3 mb-4">
+            <div class="section-header">
+              <div>
+                <h3>Enregistrer un versement</h3>
+                <p class="text-muted">Chaque versement est conservé séparément dans l’historique de l’élève.</p>
+              </div>
+            </div>
+            <form id="form-tuition-payment">
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label for="tuition-student-select">Élève</label>
+                  <select id="tuition-student-select" class="input-select" required>
+                    <option value="">Sélectionner un élève</option>
+                  </select>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="tuition-payment-class">Classe</label>
+                  <input type="text" id="tuition-payment-class" class="input-select" readonly>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="tuition-payment-total">Total des frais</label>
+                  <input type="text" id="tuition-payment-total" class="input-select" readonly>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label for="tuition-payment-amount">Montant versé</label>
+                  <input type="number" id="tuition-payment-amount" class="input-select" min="0.01" step="0.01" required>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="tuition-payment-date">Date du paiement</label>
+                  <input type="date" id="tuition-payment-date" class="input-select" required>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="tuition-payment-method">Mode de paiement</label>
+                  <select id="tuition-payment-method" class="input-select" required>
+                    <option value="">Sélectionner un mode</option>
+                    <option value="Espèces">Espèces</option>
+                    <option value="TMoney">TMoney</option>
+                    <option value="Flooz">Flooz</option>
+                    <option value="Autre">Autre</option>
+                  </select>
+                </div>
+                <div class="form-group flex-1 d-none" id="tuition-other-method-group">
+                  <label for="tuition-payment-other-method">Préciser le mode</label>
+                  <input type="text" id="tuition-payment-other-method" class="input-select" maxlength="80">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="tuition-payment-observations">Observations (facultatif)</label>
+                <textarea id="tuition-payment-observations" class="input-select" rows="2" maxlength="500"></textarea>
+              </div>
+              <div class="action-buttons">
+                <button type="submit" class="btn btn-primary" id="btn-save-tuition-payment">💾 Enregistrer</button>
+                <button type="button" class="btn btn-secondary" id="btn-preview-tuition-receipt">👁️ Aperçu / Modifier le reçu</button>
+              </div>
+              <p id="tuition-payment-status" class="text-muted" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+
+          <div class="card p-3">
+            <div class="section-header flex-between">
+              <div>
+                <h3>Suivi des paiements</h3>
+                <p class="text-muted" id="tuition-selection-info">
+                  <strong id="tuition-selection-count">0</strong> élève(s) correspondant à la sélection — Soldes et statuts calculés à partir des versements enregistrés.
+                </p>
+              </div>
+              <div class="action-buttons">
+                <button type="button" class="btn btn-secondary" id="btn-print-tuition-report">🖨️ Imprimer la situation financière</button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table" id="table-tuition-tracking">
+                <thead>
+                  <tr>
+                    <th>Élève</th>
+                    <th>Classe</th>
+                    <th>Frais totaux</th>
+                    <th>Montant payé</th>
+                    <th>Reste à payer</th>
+                    <th>Statut</th>
+                    <th>Historique / Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="tuition-tracking-body">
+                  <tr><td colspan="7" class="text-center text-muted">Les données s’afficheront après le chargement depuis Supabase.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="modal-tuition-history" class="modal-backdrop d-none" role="dialog" aria-modal="true" aria-labelledby="tuition-history-title">
+            <div class="modal-box modal-lg">
+              <div class="modal-header flex-between">
+                <h3 id="tuition-history-title">Historique des versements</h3>
+                <button type="button" class="btn-close-modal" id="btn-close-tuition-history" aria-label="Fermer">✕</button>
+              </div>
+              <div class="modal-body">
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr><th>Reçu</th><th>Date</th><th>Montant</th><th>Mode</th><th>Observations</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody id="tuition-history-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODAL APERÇU ET ÉDITION DU REÇU OFFICIEL (STYLE SIMPLE RECEIPT) -->
+          <div id="modal-tuition-receipt-preview" class="modal-backdrop d-none no-print">
+            <div class="modal-box modal-lg" style="max-width: 780px;">
+              <div class="modal-header flex-between">
+                <h3>Aperçu du Reçu de Paiement</h3>
+                <button type="button" class="btn-close-modal" id="btn-close-receipt-modal">✕</button>
+              </div>
+              <div class="modal-body" style="padding: 15px; background: #eaedf0;">
+                <p class="text-muted small mb-2">💡 Vous pouvez ajuster ou compléter les informations du reçu avant d'imprimer.</p>
+                
+                <!-- CARTE DU REÇU (CONFORME AU MODÈLE OFFICIEL FOURNI) -->
+                <div class="receipt-card-preview official-model-receipt" id="receipt-preview-content">
+                  <img src="assets/logo.jpeg" alt="" class="receipt-bg-watermark" aria-hidden="true">
+                  <div class="receipt-official-top">
+                    <img src="assets/logo.jpeg" alt="Logo Complexe Scolaire RIVIERA II" class="receipt-official-logo">
+                    <div class="receipt-official-school-text">
+                      <strong>COMPLEXE SCOLAIRE RIVIERA II</strong>
+                      <span>Discipline • Travail • Succès</span>
+                      <small>Lomé (Togo) || Tél : (+228) 92 15 30 80</small>
+                    </div>
+                  </div>
+
+                  <div class="receipt-title-date-row">
+                    <div>
+                      <h2 class="receipt-official-title">REÇU OFFICIEL</h2>
+                      <div class="receipt-number-line">
+                        <span>N° :</span>
+                        <input type="text" id="receipt-input-number" class="receipt-dotted-input receipt-num-input" readonly>
+                      </div>
+                    </div>
+                    <div class="receipt-date-box">
+                      <div class="receipt-date-labels"><span>jj</span><span>mm</span><span>aa</span></div>
+                      <input type="date" id="receipt-input-date" class="receipt-dotted-input">
+                    </div>
+                  </div>
+
+                  <div class="receipt-body-content">
+                    <div class="receipt-dotted-row">
+                      <label for="receipt-input-from">Reçu de :</label>
+                      <input type="text" id="receipt-input-from" class="receipt-dotted-input" placeholder="Nom et prénom de l'élève / parent">
+                    </div>
+
+                    <div class="receipt-row-split mt-1">
+                      <div class="receipt-dotted-row flex-1">
+                        <label for="receipt-input-class">Classe :</label>
+                        <input type="text" id="receipt-input-class" class="receipt-dotted-input" readonly>
+                      </div>
+                      <div class="receipt-dotted-row flex-1">
+                        <label for="receipt-input-matricule">Matricule :</label>
+                        <input type="text" id="receipt-input-matricule" class="receipt-dotted-input" readonly>
+                      </div>
+                    </div>
+
+                    <div class="receipt-dotted-row mt-2">
+                      <label for="receipt-input-sum-words">La somme de :</label>
+                      <input type="text" id="receipt-input-sum-words" class="receipt-dotted-input" placeholder="Montant en toutes lettres">
+                    </div>
+
+                    <div class="receipt-dotted-row mt-2">
+                      <label for="receipt-input-reason">Pour motif de :</label>
+                      <input type="text" id="receipt-input-reason" class="receipt-dotted-input" value="Frais de scolarité annuelle">
+                    </div>
+
+                    <div class="receipt-dotted-row mt-2">
+                      <label for="receipt-input-observations">Observations :</label>
+                      <input type="text" id="receipt-input-observations" class="receipt-dotted-input" maxlength="500" placeholder="Facultatif">
+                    </div>
+
+                    <div class="receipt-bottom-grid mt-3">
+                      <div class="receipt-bottom-left">
+                        <div class="receipt-checkbox-group">
+                          <label><input type="radio" name="receipt_method_radio" value="Espèces"> Espèces</label>
+                          <label><input type="radio" name="receipt_method_radio" value="TMoney"> TMoney</label>
+                          <label><input type="radio" name="receipt_method_radio" value="Flooz"> Flooz</label>
+                          <label><input type="radio" name="receipt_method_radio" value="Chèque"> Chèque</label>
+                          <label><input type="radio" name="receipt_method_radio" value="Virement"> Virement</label>
+                          <label><input type="radio" name="receipt_method_radio" value="Autre"> Autre</label>
+                        </div>
+                        <div class="receipt-ref-row mt-2">
+                          <label for="receipt-input-other-method">Réf / N° Chèque :</label>
+                          <input type="text" id="receipt-input-other-method" class="receipt-box-input" maxlength="80" placeholder="N° ou précision">
+                        </div>
+                        <div class="receipt-amount-pill mt-2">
+                          <span class="receipt-currency-tag">FCFA</span>
+                          <input type="number" id="receipt-input-amount" class="receipt-pill-amount-input" min="1" step="0.01">
+                        </div>
+                        <div class="receipt-total-caption mt-1">
+                          <label for="receipt-input-total">Total scolarité :</label>
+                          <input type="text" id="receipt-input-total" class="receipt-dotted-input" readonly>
+                        </div>
+                      </div>
+
+                      <div class="receipt-bottom-right">
+                        <div class="receipt-dotted-row">
+                          <label for="receipt-input-balance">Reste à payer :</label>
+                          <input type="text" id="receipt-input-balance" class="receipt-dotted-input receipt-bold-input" readonly>
+                        </div>
+                        <div class="receipt-dotted-row mt-3">
+                          <label for="receipt-input-receivedby">Reçu par :</label>
+                          <input type="text" id="receipt-input-receivedby" class="receipt-dotted-input" value="La Direction / Caisse">
+                        </div>
+                        <div class="receipt-dotted-row mt-3">
+                          <label>Signature :</label>
+                          <span class="receipt-dotted-spacer"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="receipt-bottom-accent-bar"></div>
+                </div>
+                <p id="receipt-modal-status" class="text-muted small mt-2 mb-0" role="status" aria-live="polite"></p>
+              </div>
+              <div class="modal-footer flex-between">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-receipt-modal">Fermer</button>
+                <div class="action-buttons">
+                  <button type="button" class="btn btn-primary d-none" id="btn-save-from-receipt-modal">💾 Enregistrer</button>
+                  <button type="button" class="btn btn-primary" id="btn-trigger-print-receipt">🖨️ Imprimer</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="tuition-receipt-sheet" class="tuition-receipt-sheet d-none" aria-hidden="true">
+            <div class="receipt-card-preview official-model-receipt">
+              <img src="assets/logo.jpeg" alt="" class="receipt-bg-watermark" aria-hidden="true">
+              <div class="receipt-official-top">
+                <img src="assets/logo.jpeg" alt="Logo Complexe Scolaire RIVIERA II" class="receipt-official-logo">
+                <div class="receipt-official-school-text">
+                  <strong>COMPLEXE SCOLAIRE RIVIERA II</strong>
+                  <span>Discipline • Travail • Succès</span>
+                  <small>Lomé (Togo) || Tél : (+228) 92 15 30 80</small>
+                </div>
+              </div>
+
+              <div class="receipt-title-date-row">
+                <div>
+                  <h2 class="receipt-official-title">REÇU OFFICIEL</h2>
+                  <div class="receipt-number-line"><strong>N° :</strong> <span id="print-receipt-number"></span></div>
+                </div>
+                <div class="receipt-date-box">
+                  <div class="receipt-date-labels"><span>jj</span><span>mm</span><span>aa</span></div>
+                  <div class="receipt-date-printed" id="print-receipt-date"></div>
+                </div>
+              </div>
+
+              <div class="receipt-body-content">
+                <div class="receipt-dotted-row">
+                  <strong>Reçu de :</strong>
+                  <span class="receipt-dotted-value" id="print-receipt-from"></span>
+                </div>
+                <div class="receipt-row-split mt-1">
+                  <div class="receipt-dotted-row flex-1"><strong>Classe :</strong> <span class="receipt-dotted-value" id="print-receipt-class"></span></div>
+                  <div class="receipt-dotted-row flex-1"><strong>Matricule :</strong> <span class="receipt-dotted-value" id="print-receipt-matricule"></span></div>
+                </div>
+                <div class="receipt-dotted-row mt-2">
+                  <strong>La somme de :</strong>
+                  <span class="receipt-dotted-value" id="print-receipt-sum-words"></span>
+                </div>
+                <div class="receipt-dotted-row mt-2">
+                  <strong>Pour motif de :</strong>
+                  <span class="receipt-dotted-value" id="print-receipt-reason"></span>
+                </div>
+
+                <div class="receipt-bottom-grid mt-3">
+                  <div class="receipt-bottom-left">
+                    <div><strong>Mode :</strong> <span id="print-receipt-method"></span></div>
+                    <div class="receipt-ref-row mt-2">
+                      <strong>Réf / N° :</strong>
+                      <span class="receipt-box-input" id="print-receipt-ref"></span>
+                    </div>
+                    <div class="receipt-amount-pill mt-2">
+                      <span class="receipt-currency-tag">FCFA</span>
+                      <strong id="print-receipt-amount"></strong>
+                    </div>
+                    <div class="receipt-total-caption mt-1">
+                      <strong>Total scolarité :</strong> <span id="print-receipt-total"></span>
+                    </div>
+                  </div>
+                  <div class="receipt-bottom-right">
+                    <div class="receipt-dotted-row">
+                      <strong>Reste à payer :</strong>
+                      <span class="receipt-dotted-value" id="print-receipt-balance" style="font-weight: 800;"></span>
+                    </div>
+                    <div class="receipt-dotted-row mt-3">
+                      <strong>Reçu par :</strong>
+                      <span class="receipt-dotted-value" id="print-receipt-receivedby"></span>
+                    </div>
+                    <div class="receipt-dotted-row mt-3">
+                      <strong>Signature :</strong>
+                      <span class="receipt-dotted-spacer"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="receipt-bottom-accent-bar"></div>
+            </div>
+          </div>
+
+          <div id="tuition-report-sheet" class="tuition-report-sheet d-none" aria-hidden="true">
+            <header class="merit-print-header">
+              <div class="merit-school-heading">
+                <img src="assets/logo.jpeg" alt="Logo officiel du Complexe Scolaire RIVIERA II" class="merit-school-logo">
+                <div>
+                  <h2>COMPLEXE SCOLAIRE RIVIERA II</h2>
+                  <p>Discipline • Travail • Succès — Lomé (Togo)</p>
+                  <h3>SITUATION FINANCIÈRE DES ÉLÈVES</h3>
+                </div>
+              </div>
+              <div class="merit-print-meta">
+                <span><strong>Année scolaire :</strong> <span id="tuition-report-year">—</span></span>
+                <span><strong>Classe :</strong> <span id="tuition-report-class">—</span></span>
+                <span><strong>Statut :</strong> <span id="tuition-report-status">—</span></span>
+                <span><strong>Effectif :</strong> <span id="tuition-report-count">0</span></span>
+                <span><strong>Date d’impression :</strong> <span id="tuition-report-date">—</span></span>
+              </div>
+            </header>
+            <div class="tuition-report-totals" id="tuition-report-totals"></div>
+            <table class="data-table merit-results-table">
+              <thead>
+                <tr>
+                  <th>N°</th>
+                  <th>Nom et Prénom</th>
+                  <th>Classe</th>
+                  <th>Frais totaux</th>
+                  <th>Montant payé</th>
+                  <th>Reste à payer</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody id="tuition-report-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
         <!-- SECTION ADMIN : PROFESSEURS & ATTRIBUTIONS -->
         <section id="section-admin-teachers" class="content-section d-none">
           <div class="section-header flex-between">
@@ -327,6 +784,7 @@
                   <th>Nom & Prénoms</th>
                   <th>Matières attribuées</th>
                   <th>Classes attribuées</th>
+                  <th class="text-center">Compte Auth</th>
                   <th class="text-center">Attributions</th>
                   <th class="text-center">Actions</th>
                 </tr>
@@ -560,9 +1018,73 @@
               <p class="text-muted">Modèle togolais conforme avec calcul des moyennes et rangs automatiques</p>
             </div>
             <div class="action-buttons">
-              <button class="btn btn-primary" id="btn-print-bulletin">🖨️ Imprimer le bulletin PDF</button>
+              <button type="button" class="btn btn-primary" id="btn-print-bulletin">🖨️ Imprimer le bulletin PDF</button>
+              <button type="button" class="btn btn-secondary" id="btn-print-class-bulletins">🖨️ Imprimer tous les bulletins de la classe</button>
             </div>
           </div>
+
+          <!-- RÉSULTATS DE CLASSE PAR ORDRE DE MÉRITE -->
+          <section class="card p-3 mb-4" id="merit-results-panel">
+            <div class="section-header flex-between no-print">
+              <div>
+                <h3>Résultats par ordre de mérite</h3>
+                <p class="text-muted">Résultats calculés à partir des notes enregistrées dans Supabase</p>
+              </div>
+              <div class="action-buttons">
+                <button type="button" class="btn btn-primary" id="btn-print-merit-results">🖨️ Imprimer les résultats</button>
+              </div>
+            </div>
+
+            <div class="filters-bar-notes no-print" id="merit-results-controls">
+              <div class="filter-item">
+                <label for="merit-filter-class">Classe :</label>
+                <select id="merit-filter-class" class="input-select"></select>
+              </div>
+              <div class="filter-item">
+                <label for="merit-filter-trimester">Trimestre :</label>
+                <select id="merit-filter-trimester" class="input-select">
+                  <option value="1er Trimestre">1er Trimestre</option>
+                  <option value="2ème Trimestre">2ème Trimestre</option>
+                  <option value="3ème Trimestre">3ème Trimestre</option>
+                </select>
+              </div>
+              <div class="filter-item">
+                <label for="merit-pass-threshold">Seuil de réussite (/20) :</label>
+                <input id="merit-pass-threshold" class="input-search" type="number" min="0" max="20" step="0.25" value="10">
+              </div>
+              <div class="filter-item">
+                <button type="button" class="btn btn-secondary" id="btn-save-merit-threshold">Enregistrer le seuil</button>
+              </div>
+            </div>
+
+            <p id="merit-results-status" class="text-muted no-print" role="status" aria-live="polite">Chargement des résultats enregistrés…</p>
+
+            <div class="merit-print-sheet" id="merit-print-sheet">
+              <header class="merit-print-header">
+                <div class="merit-school-heading">
+                  <img src="assets/logo.jpeg" alt="Logo officiel du Complexe Scolaire RIVIERA II" class="merit-school-logo">
+                  <div>
+                    <h2>COMPLEXE SCOLAIRE RIVIERA II</h2>
+                    <p>Discipline - Travail - Succès</p>
+                    <h3>RÉSULTATS PAR ORDRE DE MÉRITE</h3>
+                  </div>
+                </div>
+                <div class="merit-print-meta">
+                  <span><strong>Classe :</strong> <span id="merit-meta-class">—</span></span>
+                  <span><strong>Trimestre :</strong> <span id="merit-meta-trimester">—</span></span>
+                  <span><strong>Date d’impression :</strong> <span id="merit-meta-print-date">—</span></span>
+                </div>
+              </header>
+              <div class="table-responsive merit-table-wrap">
+                <table class="data-table merit-results-table" id="merit-results-table">
+                  <thead id="merit-results-thead"></thead>
+                  <tbody id="merit-results-tbody">
+                    <tr><td colspan="6" class="text-center text-muted">En attente des résultats Supabase.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
 
           <div class="card p-3 mb-4 no-print">
             <div class="filters-bar-notes mb-0">
@@ -597,7 +1119,7 @@
                 <h4 class="school-name">COMPLEXE SCOLAIRE RIVIERA II</h4>
                 <p class="school-motto-sub">Discipline - Travail - Succès</p>
                 <p class="school-address">Lomé (Togo)</p>
-                <p class="school-phone">Tél : (+228) 91 90 48 07</p>
+                <p class="school-phone">Tél : (+228) 92 15 30 80</p>
               </div>
 
               <div class="header-col-center">
@@ -780,6 +1302,7 @@
               <em>Il n'est délivré qu'un seul et unique bulletin ; au besoin, en faire une copie certifiée conforme.</em>
             </p>
           </div>
+          <div id="bulk-bulletins-container" class="d-none" aria-hidden="true"></div>
         </section>
 
         <!-- SECTION ADMIN : ABSENCES -->
@@ -976,35 +1499,308 @@
               </form>
             </div>
           </div>
+        </section>
+
+        <!-- SECTION ADMIN : STATISTIQUES SCOLAIRES -->
+        <section id="section-admin-stats" class="content-section d-none">
+          <div class="section-header flex-between">
+            <div>
+              <h2>Statistiques Scolaires de l'Établissement</h2>
+              <p class="text-muted">Moyennes par classe, taux de réussite, évolution trimestrielle et comparaisons</p>
+            </div>
+          </div>
+
+          <div class="card p-3 mb-4">
+            <div class="filters-bar-notes mb-0">
+              <div class="filter-item">
+                <label for="admin-stats-year">Année scolaire :</label>
+                <select id="admin-stats-year" class="input-select"></select>
+              </div>
+              <div class="filter-item">
+                <label for="admin-stats-trimester">Trimestre :</label>
+                <select id="admin-stats-trimester" class="input-select">
+                  <option value="1er Trimestre">1er Trimestre</option>
+                  <option value="2ème Trimestre">2ème Trimestre</option>
+                  <option value="3ème Trimestre">3ème Trimestre</option>
+                  <option value="ANNUEL">Moyenne Annuelle</option>
+                </select>
+              </div>
+              <div class="filter-item">
+                <label for="admin-stats-class">Classe :</label>
+                <select id="admin-stats-class" class="input-select">
+                  <option value="">Toutes les classes</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="dashboard-kpi-grid">
+            <div class="kpi-card">
+              <h3>Moyenne globale</h3>
+              <p class="kpi-value" id="admin-stat-global-avg">--</p>
+              <span class="kpi-sub" id="admin-stat-evaluated-count">0 élève(s) évalué(s)</span>
+            </div>
+            <div class="kpi-card">
+              <h3>Taux de réussite</h3>
+              <p class="kpi-value text-success" id="admin-stat-pass-rate">0 %</p>
+              <span class="kpi-sub" id="admin-stat-threshold-label">Seuil ≥ 10/20</span>
+            </div>
+            <div class="kpi-card">
+              <h3>Élèves admis</h3>
+              <p class="kpi-value text-success" id="admin-stat-admitted-count">0</p>
+              <span class="kpi-sub">Moyenne ≥ seuil</span>
+            </div>
+            <div class="kpi-card">
+              <h3>Élèves échoués</h3>
+              <p class="kpi-value text-danger" id="admin-stat-failed-count">0</p>
+              <span class="kpi-sub">Moyenne &lt; seuil</span>
+            </div>
+          </div>
+
+          <div class="grid-2-cols mt-4">
+            <div class="card">
+              <div class="card-header">
+                <h3>🏫 Comparaison des résultats par classe</h3>
+              </div>
+              <div class="card-body">
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Classe</th>
+                        <th>Évalués</th>
+                        <th>Moyenne</th>
+                        <th>Admis</th>
+                        <th>Échoués</th>
+                        <th>Taux de réussite</th>
+                      </tr>
+                    </thead>
+                    <tbody id="admin-stats-classes-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>📈 Évolution des résultats par trimestre</h3>
+              </div>
+              <div class="card-body">
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Trimestre</th>
+                        <th>Évalués</th>
+                        <th>Moyenne</th>
+                        <th>Admis</th>
+                        <th>Échoués</th>
+                        <th>Taux de réussite</th>
+                      </tr>
+                    </thead>
+                    <tbody id="admin-stats-evolution-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION ADMIN : ANNÉES SCOLAIRES -->
+        <section id="section-admin-years" class="content-section d-none">
+          <div class="section-header flex-between">
+            <div>
+              <h2>Gestion des Années Scolaires</h2>
+              <p class="text-muted">Création, activation, clôture et consultation des archives par année</p>
+            </div>
+          </div>
+
+          <div class="card p-3 mb-4">
+            <div class="form-row">
+              <div class="form-group flex-1">
+                <label for="school-year-consult-select">Année consultée dans l'application :</label>
+                <select id="school-year-consult-select" class="input-select"></select>
+              </div>
+              <div class="form-group flex-1">
+                <label for="school-year-new-label">Nouvelle année scolaire (ex: 2027-2028) :</label>
+                <input type="text" id="school-year-new-label" class="input-select" placeholder="2027-2028" pattern="[0-9]{4}-[0-9]{4}">
+              </div>
+              <div class="form-group tuition-form-action">
+                <label aria-hidden="true">&nbsp;</label>
+                <button type="button" class="btn btn-primary" id="btn-create-school-year">+ Créer l'année</button>
+              </div>
+            </div>
+            <p id="school-year-status-banner" class="text-muted mb-0"></p>
+          </div>
 
           <div class="card">
             <div class="card-header">
-              <h3>🖨️ Autorisation d'impression des bulletins côté enseignant</h3>
+              <h3>📆 Années scolaires enregistrées</h3>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Année scolaire</th>
+                      <th>Statut</th>
+                      <th>Élèves</th>
+                      <th>Notes</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="school-years-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TRANSITION ANNUELLE OPTION C (PASSAGE / REDOUBLEMENT / DÉPART) -->
+          <div class="card mt-4" id="card-year-transition">
+            <div class="card-header flex-between">
+              <div>
+                <h3>🎓 Transition vers une nouvelle année scolaire (Option C)</h3>
+                <p class="text-muted mb-0">Faites passer les élèves, conservez les redoublants et enregistrez les départs sans écraser les archives</p>
+              </div>
             </div>
             <div class="card-body">
-              <label class="checkbox-item">
-                <input type="checkbox" id="toggle-admin-allow-prof-bulletin-print">
-                <strong>Autoriser les professeurs à imprimer les bulletins de leurs propres classes</strong>
-              </label>
-              <p class="text-muted mt-2">Par défaut, cette autorisation est désactivée pour préserver la confidentialité.</p>
+              <div class="form-row mb-3">
+                <div class="form-group flex-1">
+                  <label for="transition-source-year">Année source :</label>
+                  <select id="transition-source-year" class="input-select"></select>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="transition-target-year">Année cible :</label>
+                  <select id="transition-target-year" class="input-select"></select>
+                </div>
+                <div class="form-group tuition-form-action">
+                  <label aria-hidden="true">&nbsp;</label>
+                  <button type="button" class="btn btn-secondary" id="btn-load-year-transition">📋 Charger la liste</button>
+                </div>
+              </div>
+              <div class="table-responsive max-h-300">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Matricule</th>
+                      <th>Élève</th>
+                      <th>Classe actuelle</th>
+                      <th>Décision</th>
+                      <th>Nouvelle classe</th>
+                    </tr>
+                  </thead>
+                  <tbody id="year-transition-tbody">
+                    <tr><td colspan="5" class="text-center text-muted">Cliquez sur « Charger la liste » pour préparer le passage annuel.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="action-buttons mt-3">
+                <button type="button" class="btn btn-primary" id="btn-apply-year-transition" disabled>✅ Valider la transition vers l'année cible</button>
+              </div>
+              <p id="year-transition-status" class="text-muted mt-2 mb-0" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION ADMIN : JOURNAL DES ACTIVITÉS -->
+        <section id="section-admin-activity-log" class="content-section d-none">
+          <div class="section-header flex-between">
+            <div>
+              <h2>Journal des Activités</h2>
+              <p class="text-muted">Traçabilité complète des opérations sensibles et modifications</p>
+            </div>
+            <button type="button" class="btn btn-secondary" id="btn-refresh-activity-log">🔄 Actualiser</button>
+          </div>
+
+          <div class="filters-bar mb-3">
+            <input type="search" id="activity-log-search" class="input-search" placeholder="Rechercher par utilisateur, action, élément...">
+            <select id="activity-log-filter-type" class="input-select" style="max-width: 240px;">
+              <option value="">Toutes les opérations</option>
+              <option value="ELEVE">Élèves & Inscriptions</option>
+              <option value="NOTE">Notes & Trimestres</option>
+              <option value="FRAIS">Frais & Paiements</option>
+              <option value="PROF">Professeurs & Classes</option>
+              <option value="EDT">Emplois du temps</option>
+              <option value="ANNEE">Années scolaires</option>
+              <option value="SAUVEGARDE">Sauvegardes & Restauration</option>
+            </select>
+          </div>
+
+          <div class="card">
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Date & Heure</th>
+                      <th>Utilisateur</th>
+                      <th>Action</th>
+                      <th>Élément concerné</th>
+                      <th>Ancienne valeur</th>
+                      <th>Nouvelle valeur</th>
+                    </tr>
+                  </thead>
+                  <tbody id="activity-log-tbody">
+                    <tr><td colspan="6" class="text-center text-muted">Aucune activité enregistrée.</td></tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </section>
 
         <!-- SECTION ADMIN : SAUVEGARDES -->
         <section id="section-admin-backups" class="content-section d-none">
-          <div class="section-header">
-            <h2>Sauvegardes Quotidiennes & Restauration</h2>
-            <p class="text-muted">Export complet certifié et restauration sécurisée</p>
+          <div class="section-header flex-between">
+            <div>
+              <h2>Sauvegardes Quotidiennes & Restauration</h2>
+              <p class="text-muted">Sauvegardes manuelles/automatiques, historique vérifié et restauration synchronisée avec Supabase</p>
+            </div>
+          </div>
+
+          <div class="card mb-4">
+            <div class="card-body">
+              <p>Base principale : <strong class="text-success">Supabase Cloud (PostgreSQL)</strong></p>
+              <p>Dernière sauvegarde enregistrée : <strong id="backup-last-time">Aucune</strong></p>
+              <div class="form-row mt-2 mb-3">
+                <div class="form-group flex-1 mb-0">
+                  <label class="checkbox-item">
+                    <input type="checkbox" id="toggle-auto-backup-enabled" checked>
+                    <span>Activer la sauvegarde automatique périodique (toutes les 6 heures)</span>
+                  </label>
+                </div>
+              </div>
+              <div class="action-buttons">
+                <button type="button" class="btn btn-primary" id="btn-create-backup-snapshot">📸 Créer une sauvegarde maintenant</button>
+                <button type="button" class="btn btn-secondary" id="btn-export-full-backup">💾 Télécharger la sauvegarde (.JSON)</button>
+                <button type="button" class="btn btn-outline-danger" id="btn-open-restore-modal">⚠️ Restaurer depuis un fichier</button>
+                <button type="button" class="btn btn-secondary d-none" id="btn-rollback-last-restore">↩️ Revenir à l'état précédent</button>
+              </div>
+              <p id="backup-operation-status" class="text-muted mt-2 mb-0" role="status" aria-live="polite"></p>
+            </div>
           </div>
 
           <div class="card">
-            <div class="card-body">
-              <p>Base principale : <strong class="text-success">Supabase Cloud (PostgreSQL)</strong></p>
-              <p>Dernière vérification d'intégrité : <strong id="backup-last-time">Aujourd'hui</strong></p>
-              <div class="mt-3 action-buttons">
-                <button class="btn btn-primary" id="btn-export-full-backup">💾 Télécharger la sauvegarde (.JSON)</button>
-                <button class="btn btn-outline-danger" id="btn-open-restore-modal">⚠️ Restaurer une sauvegarde</button>
+            <div class="card-header">
+              <h3>🗂️ Historique des sauvegardes</h3>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Date & Heure</th>
+                      <th>Nom</th>
+                      <th>Type</th>
+                      <th>Taille</th>
+                      <th>Contenu</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="backup-history-tbody">
+                    <tr><td colspan="6" class="text-center text-muted">Aucune sauvegarde enregistrée dans l'historique.</td></tr>
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
@@ -1090,6 +1886,9 @@
 
           <div class="filters-bar">
             <select id="teacher-classes-view-select" class="input-select"></select>
+            <span class="badge badge-primary" id="teacher-class-banner-info" style="font-size: 0.95rem; padding: 8px 14px;">
+              Classe : <strong id="teacher-class-banner-name">—</strong> — Effectif réel : <strong id="teacher-class-banner-count">0</strong> élève(s)
+            </span>
           </div>
 
           <div class="table-responsive">
@@ -1432,22 +2231,6 @@
           </div>
         </section>
 
-        <!-- SECTION PROFESSEUR : BULLETINS -->
-        <section id="section-teacher-bulletins" class="content-section d-none">
-          <div class="section-header flex-between">
-            <div>
-              <h2>Bulletins de mes classes</h2>
-              <p class="text-muted">Accédez au bulletin officiel de vos élèves (Autorisé par la Direction)</p>
-            </div>
-            <button class="btn btn-secondary" onclick="document.querySelector('[data-target=\'section-admin-bulletins\']').click();">👁️ Ouvrir la feuille de bulletin</button>
-          </div>
-          <div class="card">
-            <div class="card-body">
-              <p>Vous disposez de l'autorisation d'imprimer les bulletins pour les classes qui vous sont attribuées.</p>
-            </div>
-          </div>
-        </section>
-
         <!-- SECTION PROFESSEUR : SIGNALER UNE ABSENCE -->
         <section id="section-teacher-attendance" class="content-section d-none">
           <div class="section-header">
@@ -1511,14 +2294,14 @@
                 <div class="form-group">
                   <label>Nouveau code d'accès :</label>
                   <div class="password-input-wrapper">
-                    <input type="password" id="input-new-access-code" placeholder="Entrez au moins 4 caractères" required minlength="4">
+                    <input type="password" id="input-new-access-code" placeholder="Entrez au moins 6 caractères" required minlength="6">
                     <button type="button" class="btn-toggle-password" aria-label="Afficher le code d'accès" title="Afficher / Masquer le code">👁️</button>
                   </div>
                 </div>
                 <div class="form-group">
                   <label>Confirmer le nouveau code :</label>
                   <div class="password-input-wrapper">
-                    <input type="password" id="input-confirm-access-code" placeholder="Confirmez le nouveau code" required minlength="4">
+                    <input type="password" id="input-confirm-access-code" placeholder="Confirmez le nouveau code" required minlength="6">
                     <button type="button" class="btn-toggle-password" aria-label="Afficher le code d'accès" title="Afficher / Masquer le code">👁️</button>
                   </div>
                 </div>
@@ -1750,20 +2533,24 @@
 
         <div id="excel-preview-container" class="mt-4 d-none">
           <div class="flex-between mb-2">
-            <h4>Aperçu des données détectées (<span id="excel-rows-count">0</span> élèves)</h4>
+            <h4>Aperçu et modification avant importation (<span id="excel-rows-count">0</span> élève(s) retenu(s))</h4>
             <span id="excel-validation-badge" class="badge badge-success">Prêt pour import</span>
           </div>
+          <p id="excel-validation-summary" class="text-muted small mb-2">💡 Vous pouvez corriger les valeurs ou décocher les lignes à exclure avant de confirmer.</p>
           <div class="table-responsive max-h-300">
             <table class="data-table" id="excel-preview-table">
               <thead>
                 <tr>
+                  <th>Inclure</th>
+                  <th>Matricule</th>
                   <th>Nom</th>
                   <th>Prénom</th>
                   <th>Sexe</th>
                   <th>Date Naiss.</th>
                   <th>Lieu Naiss.</th>
                   <th>Classe</th>
-                  <th>Statut Détection</th>
+                  <th>Contrôle</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody id="excel-preview-tbody"></tbody>
@@ -1774,6 +2561,33 @@
       <div class="modal-footer flex-between">
         <button class="btn btn-secondary" id="btn-cancel-excel">Annuler</button>
         <button class="btn btn-primary" id="btn-confirm-excel-import" disabled>Confirmer l'importation dans Supabase</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HISTORIQUE SCOLAIRE D'UN ÉLÈVE -->
+  <div id="modal-student-history" class="modal-backdrop d-none">
+    <div class="modal-box modal-lg">
+      <div class="modal-header flex-between">
+        <h3 id="student-history-title">📚 Parcours Scolaire de l'Élève</h3>
+        <button type="button" class="btn-close-modal" id="btn-close-student-history">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Année scolaire</th>
+                <th>Classe</th>
+                <th>Statut</th>
+                <th>Notes enregistrées</th>
+                <th>Moyenne annuelle</th>
+                <th>Absences (h)</th>
+              </tr>
+            </thead>
+            <tbody id="student-history-tbody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -1799,6 +2613,23 @@
         <div class="form-group mt-3">
           <label class="bold">Matières attribuées (cocher) :</label>
           <div id="assign-subjects-checkboxes" class="checkboxes-grid"></div>
+        </div>
+
+        <hr style="margin: 16px 0; border: none; border-top: 1px solid var(--border-color);">
+        <div class="form-group">
+          <label class="bold">🔐 Compte de connexion & Réinitialisation du code</label>
+          <p class="text-muted small mb-2" id="assign-teacher-auth-status">Statut du compte : Vérification…</p>
+          <div class="form-row">
+            <div class="form-group flex-1 mb-0">
+              <div class="password-input-wrapper">
+                <input type="password" id="assign-teacher-reset-code" class="input-select" minlength="6" placeholder="Nouveau code (6 car. min.)" autocomplete="new-password">
+                <button type="button" class="btn-toggle-password" aria-label="Afficher le code d'accès" title="Afficher / Masquer le code">👁️</button>
+              </div>
+            </div>
+            <div>
+              <button type="button" class="btn btn-secondary" id="btn-reset-teacher-auth">🔑 Activer / Réinitialiser</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="modal-footer flex-between">
@@ -2024,11 +2855,12 @@
         <button class="btn-close-modal" id="btn-close-restore-modal">✕</button>
       </div>
       <div class="modal-body">
-        <p class="text-danger bold">Attention : La restauration remplacera toutes les données actuelles par le fichier de secours sélectionné.</p>
+        <p class="text-danger bold">Attention : La restauration remplacera les données actuelles et synchronisera Supabase. Une sauvegarde automatique de l'état actuel sera créée juste avant l'opération.</p>
         <div class="form-group mt-3">
           <label>Fichier de sauvegarde (.JSON) :</label>
           <input type="file" id="restore-backup-file" accept=".json">
         </div>
+        <div id="restore-backup-preview" class="text-muted small mb-2"></div>
         <div class="form-group">
           <label>Confirmez votre code Administrateur :</label>
           <div class="password-input-wrapper">
@@ -2036,7 +2868,7 @@
             <button type="button" class="btn-toggle-password" aria-label="Afficher le code d'accès" title="Afficher / Masquer le code">👁️</button>
           </div>
         </div>
-        <button id="btn-execute-restore" class="btn btn-outline-danger btn-block mt-3" disabled>Lancer la restauration</button>
+        <button id="btn-execute-restore" class="btn btn-outline-danger btn-block mt-3" disabled>Lancer la restauration sécurisée</button>
       </div>
     </div>
   </div>
@@ -2060,14 +2892,14 @@
           <div class="form-group">
             <label>Nouveau code :</label>
             <div class="password-input-wrapper">
-              <input type="password" id="top-new-code" required minlength="4">
+              <input type="password" id="top-new-code" required minlength="6">
               <button type="button" class="btn-toggle-password" aria-label="Afficher le code d'accès" title="Afficher / Masquer le code">👁️</button>
             </div>
           </div>
           <div class="form-group">
             <label>Confirmer :</label>
             <div class="password-input-wrapper">
-              <input type="password" id="top-confirm-code" required minlength="4">
+              <input type="password" id="top-confirm-code" required minlength="6">
               <button type="button" class="btn-toggle-password" aria-label="Afficher le code d'accès" title="Afficher / Masquer le code">👁️</button>
             </div>
           </div>

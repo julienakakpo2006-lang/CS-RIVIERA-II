@@ -1,0 +1,5 @@
+[functions.provision-codes]
+verify_jwt = true
+
+[functions.create-teacher-account]
+verify_jwt = true
