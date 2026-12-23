@@ -2315,3 +2315,27 @@ body {
     display: none !important;
   }
 }
+
+@media print {
+  body.printing-admin-gradesheet .content-section:not(#section-admin-grades-view),
+  body.printing-admin-gradesheet #section-admin-grades-view > :not(#printable-admin-gradesheet) {
+    display: none !important;
+  }
+
+  body.printing-admin-gradesheet #printable-admin-gradesheet {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 6mm !important;
+  }
+
+  body.printing-admin-gradesheet #printable-admin-gradesheet .gradesheet-table {
+    font-size: 9.5px;
+  }
+
+  body.printing-admin-gradesheet #printable-admin-gradesheet .gradesheet-table th,
+  body.printing-admin-gradesheet #printable-admin-gradesheet .gradesheet-table td {
+    padding: 4px 5px;
+  }
+}

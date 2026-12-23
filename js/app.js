@@ -2155,6 +2155,74 @@ function renderTeacherTimetable() {
 // ==========================================================
 // GESTION DES ÉLÈVES & PROFESSEURS
 // ==========================================================
+function updateStudentSelectionUI() {
+  const allBoxes = Array.from(document.querySelectorAll("#students-table-body .student-row-checkbox"));
+  const checkedBoxes = allBoxes.filter(cb => cb.checked);
+  const btnBulk = document.getElementById("btn-bulk-delete-students");
+  const countEl = document.getElementById("count-selected-students");
+  const selectAll = document.getElementById("select-all-students");
+  if (countEl) countEl.textContent = String(checkedBoxes.length);
+  if (btnBulk) btnBulk.classList.toggle("d-none", checkedBoxes.length === 0);
+  if (selectAll) {
+    selectAll.checked = allBoxes.length > 0 && checkedBoxes.length === allBoxes.length;
+  }
+}
+
+async function bulkDeleteSelectedStudents() {
+  if (isCurrentYearClosed()) {
+    return alert(`⛔ Action impossible : l'année scolaire ${APP_STATE.academicYear} est clôturée.`);
+  }
+  const checkedBoxes = Array.from(document.querySelectorAll("#students-table-body .student-row-checkbox:checked"));
+  const matricules = checkedBoxes.map(cb => cb.value).filter(Boolean);
+  if (matricules.length === 0) return;
+
+  if (!confirm(`⚠️ Confirmation sensible : Voulez-vous supprimer définitivement ${matricules.length} élève(s) sélectionné(s) ?`)) return;
+  if (!confirm(`Dernière confirmation : Supprimer ces ${matricules.length} élève(s) ?`)) return;
+
+  const btnBulk = document.getElementById("btn-bulk-delete-students");
+  if (btnBulk) { btnBulk.disabled = true; btnBulk.textContent = "⏳ Suppression..."; }
+
+  ensureSupabaseClient();
+  if (db && navigator.onLine) {
+    try {
+      const { error } = await db.from("students").delete().in("matricule", matricules);
+      if (error) {
+        if (/fetch|network|offline|timeout/i.test(error.message || "")) {
+          matricules.forEach(m => queueOfflineAction("DELETE_STUDENT", { matricule: m }));
+        } else {
+          if (btnBulk) { btnBulk.disabled = false; }
+          updateStudentSelectionUI();
+          return alert("❌ Suppression impossible dans Supabase :\n" + error.message);
+        }
+      }
+      try {
+        await db.from("student_enrollments").delete().in("matricule", matricules).eq("school_year", APP_STATE.academicYear);
+      } catch (enrErr) {}
+    } catch (e) {
+      matricules.forEach(m => queueOfflineAction("DELETE_STUDENT", { matricule: m }));
+    }
+  } else {
+    matricules.forEach(m => queueOfflineAction("DELETE_STUDENT", { matricule: m }));
+  }
+
+  const matSet = new Set(matricules);
+  APP_STATE.students = APP_STATE.students.filter(x => !matSet.has(x.matricule));
+  APP_STATE._raw.students = APP_STATE._raw.students.filter(x => !matSet.has(x.matricule));
+  APP_STATE._raw.enrollments = APP_STATE._raw.enrollments.filter(x => !(matSet.has(x.matricule) && x.school_year === APP_STATE.academicYear));
+  try {
+    localStorage.setItem("riviera_cached_students", JSON.stringify(APP_STATE.students));
+    localStorage.setItem("riviera_cached_enrollments", JSON.stringify(APP_STATE._raw.enrollments));
+  } catch (e) {}
+  if (APP_STATE.currentUser) saveScopedOfflineSnapshot(APP_STATE.currentUser);
+
+  logActivity("ELEVE", "Suppression multiple d'élèves", "Élèves", `${matricules.length} élève(s)`, matricules.join(", "), "Supprimés");
+  if (btnBulk) {
+    btnBulk.disabled = false;
+    btnBulk.innerHTML = `🗑️ Supprimer (<span id="count-selected-students">0</span>)`;
+  }
+  refreshUI();
+  alert(`✅ ${matricules.length} élève(s) supprimé(s) avec succès !`);
+}
 function setupStudentFilters() {
   document.getElementById("filter-student-search")?.addEventListener("input", renderStudentsTable);
   document.getElementById("filter-student-class")?.addEventListener("change", renderStudentsTable);
@@ -2175,6 +2243,14 @@ function setupStudentFilters() {
     sortSelect.value = sortSelect.value === "name-asc" ? "name-desc" : "name-asc";
     renderStudentsTable();
   });
+  document.getElementById("select-all-students")?.addEventListener("change", (e) => {
+    document.querySelectorAll("#students-table-body .student-row-checkbox").forEach(cb => { cb.checked = e.target.checked; });
+    updateStudentSelectionUI();
+  });
+  document.getElementById("students-table-body")?.addEventListener("change", (e) => {
+    if (e.target.classList.contains("student-row-checkbox")) updateStudentSelectionUI();
+  });
+  document.getElementById("btn-bulk-delete-students")?.addEventListener("click", bulkDeleteSelectedStudents);
 }
 
 function generateNextMatricule(additionalOffset = 0, extraExistingSet = null) {
@@ -2221,6 +2297,7 @@ function setupInlineRowAdditions() {
     tr.className = "new-row-inline";
 
     tr.innerHTML = `
+      <td></td>
       <td><strong>${nextMatricule}</strong></td>
       <td><input type="text" id="new-std-lastname" placeholder="NOM" required></td>
       <td><input type="text" id="new-std-firstname" placeholder="Prénom" required></td>
@@ -2351,6 +2428,7 @@ function setupInlineRowAdditions() {
     tr.className = "new-row-inline";
 
     tr.innerHTML = `
+      <td></td>
       <td><input type="text" id="new-tch-name" placeholder="Nom du Professeur (ex: M. Koffi)" required></td>
       <td><input type="text" id="new-tch-subjects" placeholder="Matières (ex: Mathématiques)"></td>
       <td><input type="text" id="new-tch-classes" placeholder="Classes (ex: 6e, 5e)"></td>
@@ -2438,6 +2516,7 @@ function renderStudentsTable() {
 
   tbody.innerHTML = list.map((s, idx) => `
     <tr>
+      <td class="text-center"><input type="checkbox" class="student-row-checkbox" value="${escapeHTML(s.matricule)}"></td>
       <td><strong>${escapeHTML(s.matricule)}</strong></td>
       <td><strong>${escapeHTML(s.lastName)}</strong></td>
       <td>${escapeHTML(s.firstName)}</td>
@@ -2458,7 +2537,8 @@ function renderStudentsTable() {
         </div>
       </td>
     </tr>
-  `).join("") || `<tr><td colspan="9" class="text-center text-muted">Aucun élève trouvé.</td></tr>`;
+  `).join("") || `<tr><td colspan="10" class="text-center text-muted">Aucun élève trouvé.</td></tr>`;
+  updateStudentSelectionUI();
 }
 
 window.openEditStudentModal = function(matricule) {
@@ -2760,6 +2840,70 @@ async function refreshTeacherAuthStatuses() {
   } catch (e) {}
 }
 
+function updateTeacherSelectionUI() {
+  const allBoxes = Array.from(document.querySelectorAll("#teachers-table-body .teacher-row-checkbox"));
+  const checkedBoxes = allBoxes.filter(cb => cb.checked);
+  const btnBulk = document.getElementById("btn-bulk-delete-teachers");
+  const countEl = document.getElementById("count-selected-teachers");
+  const selectAll = document.getElementById("select-all-teachers");
+  if (countEl) countEl.textContent = String(checkedBoxes.length);
+  if (btnBulk) btnBulk.classList.toggle("d-none", checkedBoxes.length === 0);
+  if (selectAll) selectAll.checked = allBoxes.length > 0 && checkedBoxes.length === allBoxes.length;
+}
+
+async function bulkDeleteSelectedTeachers() {
+  if (APP_STATE.currentUser?.role !== "admin") return alert("Action réservée à la Direction.");
+  const ids = Array.from(document.querySelectorAll("#teachers-table-body .teacher-row-checkbox:checked"))
+    .map(cb => Number(cb.value))
+    .filter(id => Number.isInteger(id) && id > 0);
+  if (ids.length === 0) return;
+
+  if (!confirm(`⚠️ Confirmation sensible : Voulez-vous supprimer définitivement ${ids.length} professeur(s) sélectionné(s) et désactiver leurs accès ?`)) return;
+  if (!confirm(`Dernière confirmation : Supprimer ces ${ids.length} professeur(s) ?`)) return;
+
+  const btnBulk = document.getElementById("btn-bulk-delete-teachers");
+  if (btnBulk) { btnBulk.disabled = true; btnBulk.textContent = "⏳ Suppression..."; }
+
+  ensureSupabaseClient();
+  const deletedIds = [];
+  for (const teacherId of ids) {
+    if (db && navigator.onLine) {
+      try {
+        const { error: fnErr } = await db.functions.invoke("create-teacher-account", {
+          body: { action: "delete", teacher_id: teacherId }
+        });
+        if (fnErr) {
+          const { error } = await db.from("teachers").delete().eq("id", teacherId);
+          if (error) {
+            if (/fetch|network|offline|timeout/i.test(error.message || "")) {
+              queueOfflineAction("DELETE_TEACHER", { id: teacherId });
+            } else {
+              alert(`❌ Erreur suppression professeur ID ${teacherId} : ${error.message}`);
+              continue;
+            }
+          }
+        }
+      } catch (e) {
+        queueOfflineAction("DELETE_TEACHER", { id: teacherId });
+      }
+    } else {
+      queueOfflineAction("DELETE_TEACHER", { id: teacherId });
+    }
+    deletedIds.push(teacherId);
+  }
+
+  const delSet = new Set(deletedIds);
+  APP_STATE.teachers = APP_STATE.teachers.filter(x => !delSet.has(Number(x.id)));
+  try { localStorage.setItem("riviera_cached_teachers", JSON.stringify(APP_STATE.teachers)); } catch (e) {}
+  logActivity("PROF", "Suppression multiple de professeurs", "Professeurs", `${deletedIds.length} professeur(s)`, deletedIds.join(", "), "Supprimés");
+
+  if (btnBulk) {
+    btnBulk.disabled = false;
+    btnBulk.innerHTML = `🗑️ Supprimer (<span id="count-selected-teachers">0</span>)`;
+  }
+  refreshUI();
+  alert(`✅ ${deletedIds.length} professeur(s) supprimé(s) avec succès !`);
+}
 function renderTeachersTable() {
   const tbody = document.getElementById("teachers-table-body");
   if (!tbody) return;
@@ -2775,6 +2919,7 @@ function renderTeachersTable() {
           : `<span class="badge badge-danger">⚠️ À activer</span>`;
     return `
     <tr>
+      <td class="text-center"><input type="checkbox" class="teacher-row-checkbox" value="${Number(t.id)}"></td>
       <td><strong>${escapeHTML(t.name)}</strong></td>
       <td><span class="badge badge-secondary">${escapeHTML(t.subjects || 'Général')}</span></td>
       <td><span class="badge badge-primary">${escapeHTML(t.classes || 'Toutes')}</span></td>
@@ -2794,6 +2939,7 @@ function renderTeachersTable() {
     </tr>
   `;
   }).join("");
+  updateTeacherSelectionUI();
 }
 
 function renderClassesAndSubjectsTables() {
@@ -3184,6 +3330,14 @@ setupClassAndSubjectManagement();
 
 function setupTeacherAssignmentsModal() {
   const modal = document.getElementById("modal-teacher-assignment");
+  document.getElementById("select-all-teachers")?.addEventListener("change", (e) => {
+    document.querySelectorAll("#teachers-table-body .teacher-row-checkbox").forEach(cb => { cb.checked = e.target.checked; });
+    updateTeacherSelectionUI();
+  });
+  document.getElementById("teachers-table-body")?.addEventListener("change", (e) => {
+    if (e.target.classList.contains("teacher-row-checkbox")) updateTeacherSelectionUI();
+  });
+  document.getElementById("btn-bulk-delete-teachers")?.addEventListener("click", bulkDeleteSelectedTeachers);
   document.getElementById("btn-close-assign-modal")?.addEventListener("click", () => modal.classList.add("d-none"));
   document.getElementById("btn-cancel-assign")?.addEventListener("click", () => modal.classList.add("d-none"));
 
@@ -4206,6 +4360,20 @@ function setupTuitionManagement() {
   document.getElementById("tuition-search-student")?.addEventListener("input", renderTuitionTracking);
   document.getElementById("tuition-fee-class")?.addEventListener("change", tuitionFillFeeAmount);
   document.getElementById("tuition-student-select")?.addEventListener("change", tuitionFillPaymentStudent);
+  document.getElementById("tuition-payment-filter-class")?.addEventListener("change", () => {
+    tuitionPopulateStudentSelect();
+    tuitionFillPaymentStudent();
+  });
+  document.getElementById("tuition-payment-search-student")?.addEventListener("input", () => {
+    tuitionPopulateStudentSelect();
+    tuitionFillPaymentStudent();
+  });
+  document.getElementById("form-tuition-payment")?.addEventListener("reset", () => {
+    setTimeout(() => {
+      tuitionPopulateStudentSelect();
+      tuitionFillPaymentStudent();
+    }, 0);
+  });
   document.getElementById("tuition-payment-method")?.addEventListener("change", () => {
     const isOther = document.getElementById("tuition-payment-method")?.value === "Autre";
     document.getElementById("tuition-other-method-group")?.classList.toggle("d-none", !isOther);
@@ -4390,11 +4558,11 @@ async function refreshTuitionData() {
     const yearAccounts = accounts.filter(row => row.school_year === year);
     const classNames = [...new Set([...currentClasses, ...yearFees.map(row => row.class_name), ...yearAccounts.map(row => row.class_name)].filter(Boolean))];
 
-    for (const id of ["tuition-filter-class", "tuition-fee-class"]) {
+    for (const id of ["tuition-filter-class", "tuition-fee-class", "tuition-payment-filter-class"]) {
       const select = document.getElementById(id);
       if (!select) continue;
       const previous = select.value;
-      const prompt = id === "tuition-filter-class" ? `<option value="">Toutes les classes</option>` : `<option value="">Sélectionner une classe</option>`;
+      const prompt = id === "tuition-fee-class" ? `<option value="">Sélectionner une classe</option>` : `<option value="">Toutes les classes</option>`;
       select.innerHTML = prompt + classNames.map(name => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join("");
       if (classNames.includes(previous)) select.value = previous;
       else if (id === "tuition-fee-class" && classNames.length) select.value = classNames[0];
@@ -4468,23 +4636,41 @@ function tuitionPopulateStudentSelect() {
   const select = document.getElementById("tuition-student-select");
   if (!select) return;
   const previous = select.value;
-  const entries = tuitionView.students.length
+  const classFilter = document.getElementById("tuition-payment-filter-class")?.value || "";
+  const searchFilter = (document.getElementById("tuition-payment-search-student")?.value || "").trim().toLocaleLowerCase("fr");
+
+  let entries = tuitionView.students.length
     ? tuitionView.students.map(student => {
         const account = tuitionView.accounts.find(row => Number(row.student_id) === Number(student.id));
         const studentName = `${student.last_name || ""} ${student.first_name || ""}`.trim();
+        const cls = student.class_name || account?.class_name || "";
+        const mat = student.matricule || account?.student_matricule || "";
         return {
           value: account ? `account:${Number(account.id)}` : `student:${Number(student.id)}`,
-          label: studentName
+          label: cls ? `${studentName} — ${cls}${mat ? ` (${mat})` : ""}` : studentName,
+          className: cls,
+          searchText: `${studentName} ${cls} ${mat}`.toLocaleLowerCase("fr")
         };
       })
     : tuitionView.accounts.map(account => ({
         value: `account:${Number(account.id)}`,
-        label: account.student_name
+        label: account.class_name ? `${account.student_name} — ${account.class_name}${account.student_matricule ? ` (${account.student_matricule})` : ""}` : account.student_name,
+        className: account.class_name || "",
+        searchText: `${account.student_name} ${account.class_name || ""} ${account.student_matricule || ""}`.toLocaleLowerCase("fr")
       }));
+
+  if (classFilter) entries = entries.filter(item => item.className === classFilter);
+  if (searchFilter) entries = entries.filter(item => item.searchText.includes(searchFilter));
+
   entries.sort((a, b) => a.label.localeCompare(b.label, "fr"));
-  select.innerHTML = `<option value="">Sélectionner un élève</option>` +
+  select.innerHTML = `<option value="">Sélectionner un élève (${entries.length})</option>` +
     entries.map(item => `<option value="${item.value}">${escapeHTML(item.label)}</option>`).join("");
-  if ([...select.options].some(option => option.value === previous)) select.value = previous;
+
+  if ([...select.options].some(option => option.value === previous)) {
+    select.value = previous;
+  } else if (entries.length === 1 && (classFilter || searchFilter)) {
+    select.value = entries[0].value;
+  }
 }
 
 function tuitionFillFeeAmount() {
@@ -5563,6 +5749,66 @@ function setupAdminGradesViewFilter() {
     document.getElementById(id)?.addEventListener("change", renderAdminGradesView);
   });
   document.getElementById("admin-view-student-search")?.addEventListener("input", renderAdminGradesView);
+  document.getElementById("btn-print-admin-gradesheet")?.addEventListener("click", prepareAndPrintAdminGradeSheet);
+}
+
+function prepareAndPrintAdminGradeSheet() {
+  const currentCls = document.getElementById("admin-view-class-select")?.value || (APP_STATE.classes[0] || "6e");
+  const currentTrim = document.getElementById("admin-view-trimester-select")?.value || APP_STATE.currentTrimester;
+  const currentSub = document.getElementById("admin-view-subject-select")?.value || "";
+  const search = (document.getElementById("admin-view-student-search")?.value || "").toLowerCase().trim();
+
+  const students = APP_STATE.students.filter(s => {
+    const matchCls = s.class === currentCls;
+    const lName = (s.lastName || "").toLowerCase();
+    const fName = (s.firstName || "").toLowerCase();
+    const mat = (s.matricule || "").toLowerCase();
+    return matchCls && (!search || lName.includes(search) || fName.includes(search) || mat.includes(search));
+  });
+
+  const rows = [];
+  students.forEach(s => {
+    const studentGrades = APP_STATE.grades.filter(g =>
+      g.student_matricule === s.matricule &&
+      g.trimester === currentTrim &&
+      (!currentSub || g.subject_name === currentSub)
+    );
+    studentGrades.forEach(g => {
+      rows.push(`
+        <tr>
+          <td>${escapeHTML(s.matricule)}</td>
+          <td><strong>${escapeHTML(s.lastName)}</strong></td>
+          <td>${escapeHTML(s.firstName)}</td>
+          <td>${escapeHTML(g.subject_name)}</td>
+          <td>${(Number(g.interro) || 0).toFixed(2).replace('.', ',')}</td>
+          <td>${(Number(g.devoir) || 0).toFixed(2).replace('.', ',')}</td>
+          <td><strong>${(Number(g.moy_classe) || 0).toFixed(2).replace('.', ',')}</strong></td>
+          <td>${(Number(g.compo) || 0).toFixed(2).replace('.', ',')}</td>
+          <td><strong>${(Number(g.moy_gene) || 0).toFixed(2).replace('.', ',')}</strong></td>
+          <td><strong>${(Number(g.points) || 0).toFixed(2).replace('.', ',')}</strong></td>
+          <td>${escapeHTML(g.teacher_name || '-')}</td>
+        </tr>
+      `);
+    });
+  });
+
+  if (rows.length === 0) {
+    return alert("Aucune note enregistrée à télécharger/imprimer pour cette sélection.");
+  }
+
+  document.getElementById("admin-gs-meta-class").textContent = currentCls;
+  document.getElementById("admin-gs-meta-subject").textContent = currentSub || "Toutes les matières";
+  document.getElementById("admin-gs-meta-trimester").textContent = currentTrim;
+  document.getElementById("admin-gs-meta-year").textContent = APP_STATE.academicYear || "2026-2027";
+  document.getElementById("admin-gs-meta-count").textContent = String(rows.length);
+  document.getElementById("admin-gs-meta-date").textContent = new Date().toLocaleDateString("fr-FR");
+  document.getElementById("admin-gs-table-tbody").innerHTML = rows.join("");
+
+  document.body.classList.add("printing-admin-gradesheet");
+  window.addEventListener("afterprint", () => {
+    document.body.classList.remove("printing-admin-gradesheet");
+  }, { once: true });
+  window.print();
 }
 
 function populateAdminClassesFilter() {

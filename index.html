@@ -287,6 +287,7 @@
               <p class="text-muted">Nom et Prénom distincts — Importation Excel et tri alphabétique</p>
             </div>
             <div class="action-buttons">
+              <button type="button" class="btn btn-outline-danger d-none" id="btn-bulk-delete-students">🗑️ Supprimer (<span id="count-selected-students">0</span>)</button>
               <button class="btn btn-secondary" id="btn-open-excel-modal">📥 Importer Excel</button>
               <button class="btn btn-secondary" id="btn-export-students-excel">📤 Exporter Excel</button>
               <button class="btn btn-primary" id="btn-add-student-inline">+ Nouvel Élève</button>
@@ -314,6 +315,7 @@
             <table class="data-table" id="table-students-admin">
               <thead>
                 <tr>
+                  <th class="text-center" style="width: 38px;"><input type="checkbox" id="select-all-students" title="Tout sélectionner"></th>
                   <th class="cursor-pointer" id="th-sort-matricule" title="Cliquer pour trier par Matricule">Matricule ⬍</th>
                   <th class="cursor-pointer" id="th-sort-lastname" title="Cliquer pour trier par Nom">Nom ⬍</th>
                   <th>Prénom</th>
@@ -430,6 +432,18 @@
               </div>
             </div>
             <form id="form-tuition-payment">
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label for="tuition-payment-filter-class">Filtrer par classe</label>
+                  <select id="tuition-payment-filter-class" class="input-select">
+                    <option value="">Toutes les classes</option>
+                  </select>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="tuition-payment-search-student">Rechercher l'élève (nom ou matricule)</label>
+                  <input type="search" id="tuition-payment-search-student" class="input-select" placeholder="Ex : Koffi ou 2026-001">
+                </div>
+              </div>
               <div class="form-row">
                 <div class="form-group flex-1">
                   <label for="tuition-student-select">Élève</label>
@@ -774,13 +788,17 @@
               <h2>Gestion des Professeurs & Attributions</h2>
               <p class="text-muted">Affectez les classes et matières (codes d'accès masqués pour confidentialité)</p>
             </div>
-            <button class="btn btn-primary" id="btn-add-teacher-inline">+ Nouveau Professeur</button>
+            <div class="action-buttons">
+           <button type="button" class="btn btn-outline-danger d-none" id="btn-bulk-delete-teachers">🗑️ Supprimer (<span id="count-selected-teachers">0</span>)</button>
+           <button class="btn btn-primary" id="btn-add-teacher-inline">+ Nouveau Professeur</button>
+         </div>
           </div>
 
           <div class="table-responsive">
             <table class="data-table" id="table-teachers-admin">
               <thead>
                 <tr>
+                  <th class="text-center" style="width: 38px;"><input type="checkbox" id="select-all-teachers" title="Tout sélectionner"></th>
                   <th>Nom & Prénoms</th>
                   <th>Matières attribuées</th>
                   <th>Classes attribuées</th>
@@ -946,13 +964,16 @@
         </section>
 
         <!-- SECTION ADMIN : CONSULTATION DES NOTES -->
-        <section id="section-admin-grades-view" class="content-section d-none">
-          <div class="section-header flex-between">
-            <div>
-              <h2>Consultation Globale des Notes</h2>
-              <p class="text-muted">Vérification de l'ensemble des résultats réels saisis par matière et par classe</p>
-            </div>
-          </div>
+      <section id="section-admin-grades-view" class="content-section d-none">
+        <div class="section-header flex-between">
+         <div>
+           <h2>Consultation Globale des Notes</h2>
+           <p class="text-muted">Vérification de l'ensemble des résultats réels saisis par matière et par classe</p>
+         </div>
+         <div class="action-buttons">
+           <button type="button" class="btn btn-primary" id="btn-print-admin-gradesheet">📄 Télécharger / Imprimer les notes (PDF)</button>
+         </div>
+       </div>
 
           <div class="filters-bar-notes">
             <div class="filter-item">
@@ -1008,7 +1029,55 @@
               </tbody>
             </table>
           </div>
-        </section>
+          <div id="printable-admin-gradesheet" class="printable-gradesheet d-none">
+         <div class="gradesheet-header">
+           <div class="gs-header-brand">
+             <img src="assets/logo.jpeg" alt="Logo RIVIERA II" class="gs-logo">
+             <div>
+               <h3>COMPLEXE SCOLAIRE RIVIERA II</h3>
+               <p>Discipline • Travail • Succès — Lomé (Togo)</p>
+             </div>
+           </div>
+           <h2 class="gs-title">RELEVÉ GLOBAL DES NOTES (DIRECTION)</h2>
+           <div class="gs-meta-grid">
+             <div><strong>Classe :</strong> <span id="admin-gs-meta-class">-</span></div>
+             <div><strong>Matière :</strong> <span id="admin-gs-meta-subject">-</span></div>
+             <div><strong>Trimestre :</strong> <span id="admin-gs-meta-trimester">-</span></div>
+             <div><strong>Année scolaire :</strong> <span id="admin-gs-meta-year">-</span></div>
+             <div><strong>Lignes affichées :</strong> <span id="admin-gs-meta-count">0</span></div>
+             <div><strong>Imprimé le :</strong> <span id="admin-gs-meta-date">-</span></div>
+           </div>
+         </div>
+         <table class="gradesheet-table">
+           <thead>
+             <tr>
+               <th>Matricule</th>
+               <th>Nom</th>
+               <th>Prénom</th>
+               <th>Matière</th>
+               <th>Interro</th>
+               <th>Devoir</th>
+               <th>Moy. Cls</th>
+               <th>Compo</th>
+               <th>Moy. Géné</th>
+               <th>Points</th>
+               <th>Professeur</th>
+             </tr>
+           </thead>
+           <tbody id="admin-gs-table-tbody"></tbody>
+         </table>
+         <div class="gradesheet-footer">
+           <div class="gs-sign-box">
+             <p>Le Censeur / Responsable Pédagogique :</p>
+             <div class="gs-space"></div>
+           </div>
+           <div class="gs-sign-box">
+             <p>Visa de la Direction :</p>
+             <div class="gs-space"></div>
+           </div>
+         </div>
+       </div>
+      </section>
 
         <!-- SECTION : BULLETINS OFFICIELS (SANS DÉCISION) -->
         <section id="section-admin-bulletins" class="content-section d-none">
